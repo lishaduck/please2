@@ -25,13 +25,34 @@ pub fn build(b: *Build) void {
     const zeit = b.dependency("zeit", .{});
     const zeit_mod = zeit.module("zeit");
 
+    // Quotes
+    const quotes_tool = b.addExecutable(.{
+        .name = "quotes",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/quotes.zig"),
+            .target = b.graph.host,
+        }),
+    });
+
+    const quotes_tool_step = b.addRunArtifact(quotes_tool);
+    quotes_tool_step.addFileArg(b.path("data/quotes.json"));
+    const output = quotes_tool_step.addOutputFileArg("quotes.zon");
+
     // Build
     const exe_mod = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
+        .imports = &.{
+            .{ .name = "zeit", .module = zeit_mod },
+            .{
+                .name = "quotes",
+                .module = b.createModule(.{
+                    .root_source_file = output,
+                }),
+            },
+        },
     });
-    exe_mod.addImport("zeit", zeit_mod);
 
     const exe = b.addExecutable(.{
         .name = name,
